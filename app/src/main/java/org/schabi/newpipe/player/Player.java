@@ -102,6 +102,7 @@ import org.schabi.newpipe.player.helper.CustomRenderersFactory;
 import org.schabi.newpipe.player.helper.LoadController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.player.helper.SleepTimerManager;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
 import org.schabi.newpipe.player.notification.NotificationPlayerUi;
@@ -221,6 +222,9 @@ public final class Player implements PlaybackListener, Listener {
     @NonNull
     private final AudioPlaybackResolver audioResolver;
 
+    @NonNull
+    private final SleepTimerManager sleepTimerManager;
+
     private final PlayerService service; //TODO try to remove and replace everything with context
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -308,6 +312,7 @@ public final class Player implements PlaybackListener, Listener {
 
         videoResolver = new VideoPlaybackResolver(context, dataSource, getQualityResolver());
         audioResolver = new AudioPlaybackResolver(context, dataSource);
+        sleepTimerManager = new SleepTimerManager(this::pause);
 
         // The UIs added here should always be present. They will be initialized when the player
         // reaches the initialization step. Make sure the media session ui is before the
@@ -680,6 +685,7 @@ public final class Player implements PlaybackListener, Listener {
         if (playQueueManager != null) {
             playQueueManager.dispose();
         }
+        sleepTimerManager.cancel();
     }
 
     public void destroy() {
@@ -2397,6 +2403,11 @@ public final class Player implements PlaybackListener, Listener {
     @Nullable
     public PlayQueue getPlayQueue() {
         return playQueue;
+    }
+
+    @NonNull
+    public SleepTimerManager getSleepTimerManager() {
+        return sleepTimerManager;
     }
 
     public AudioReactor getAudioReactor() {

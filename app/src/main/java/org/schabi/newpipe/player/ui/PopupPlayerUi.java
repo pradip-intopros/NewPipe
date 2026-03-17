@@ -175,6 +175,7 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         binding.secondaryControls.setVisibility(View.VISIBLE);
         binding.secondaryControls.setTranslationY(0);
         binding.share.setVisibility(View.GONE);
+        binding.sleepTimerButton.setVisibility(View.GONE);
         binding.playWithKodi.setVisibility(View.GONE);
         binding.openInBrowser.setVisibility(View.GONE);
         binding.switchMute.setVisibility(View.GONE);

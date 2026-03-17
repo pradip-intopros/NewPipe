@@ -1,0 +1,1 @@
+                        Toast.makeText(context, R.string.sleep_timer_canceled, Toast.LENGTH_SHORT).show();

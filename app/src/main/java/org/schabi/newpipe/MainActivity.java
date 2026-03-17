@@ -20,7 +20,7 @@
 
 package org.schabi.newpipe;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -42,6 +42,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -100,8 +101,10 @@ import org.schabi.newpipe.views.FocusOverlayView;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
@@ -125,8 +128,9 @@ public class MainActivity extends AppCompatActivity {
     private static final int ITEM_ID_DOWNLOADS = -4;
     private static final int ITEM_ID_HISTORY = -5;
     private static final int ITEM_ID_SETTINGS = 0;
-    private static final int ITEM_ID_DONATION = 1;
-    private static final int ITEM_ID_ABOUT = 2;
+    private static final int ITEM_ID_SLEEP_TIMER = 1;
+    private static final int ITEM_ID_DONATION = 2;
+    private static final int ITEM_ID_ABOUT = 3;
 
     private static final int ORDER = 0;
     public static final String KEY_IS_IN_BACKGROUND = "is_in_background";
@@ -309,6 +313,10 @@ public class MainActivity extends AppCompatActivity {
                 .add(R.id.menu_options_about_group, ITEM_ID_SETTINGS, ORDER, R.string.settings)
                 .setIcon(R.drawable.ic_settings);
         drawerLayoutBinding.navigation.getMenu()
+                .add(R.id.menu_options_about_group, ITEM_ID_SLEEP_TIMER, ORDER,
+                        R.string.sleep_timer)
+                .setIcon(R.drawable.ic_hourglass_top);
+        drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_options_about_group, ITEM_ID_DONATION, ORDER,
                         R.string.donation_title)
                 .setIcon(R.drawable.volunteer_activism_ic);
@@ -387,6 +395,9 @@ public class MainActivity extends AppCompatActivity {
             case ITEM_ID_SETTINGS:
                 NavigationHelper.openSettings(this);
                 break;
+            case ITEM_ID_SLEEP_TIMER:
+                showSleepTimerDialog();
+                break;
             case ITEM_ID_DONATION:
                 ShareUtils.openUrlInBrowser(this, getString(R.string.donation_url));
                 break;
@@ -397,7 +408,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupDrawerHeader() {
-        drawerHeaderBinding.drawerHeaderActionButton.setOnClickListener(view -> toggleServices());
+        drawerHeaderBinding.drawerHeaderActionButton.setEnabled(false);
+        drawerHeaderBinding.drawerArrow.setVisibility(View.GONE);
 
         // If the current app name is bigger than the default "NewPipe" (7 chars),
         // let the text view grow a little more as well.
@@ -1034,5 +1046,47 @@ public class MainActivity extends AppCompatActivity {
                     ShareUtils.openUrlInBrowser(this, solutionURI)
             );
         }
+    }
+
+    private void showSleepTimerDialog() {
+        if (PlayerHolder.getInstance().getPlayer().isEmpty()) {
+            ErrorUtil.showUiErrorSnackbar(this, "Sleep timer",
+                    new IllegalStateException("Player is not active"));
+            return;
+        }
+
+        final Player player = PlayerHolder.getInstance().getPlayer().get();
+        final List<Integer> minutesList = new ArrayList<>(Arrays.asList(
+                0, 15, 30, 45, 60));
+
+        if (DEBUG) {
+            minutesList.add(1, 1);
+        }
+
+        final List<String> optionsList = minutesList.stream()
+                .map(mins -> mins == 0
+                        ? getString(R.string.sleep_timer_off)
+                        : (DEBUG && mins == 1 ? "1 minute (DEBUG)" :
+                        Localization.localizeDuration(this, mins * 60)))
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.sleep_timer)
+                .setItems(optionsList.toArray(new String[0]), (dialog, which) -> {
+                    if (which == 0) {
+                        player.getSleepTimerManager().cancel();
+                        Toast.makeText(this, R.string.sleep_timer_canceled,
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        final int mins = minutesList.get(which);
+                        player.getSleepTimerManager().start(mins);
+                        final String durationStr = Localization.localizeDuration(
+                                this, mins * 60);
+                        final String message = getString(R.string.sleep_timer_set,
+                                durationStr);
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
 }

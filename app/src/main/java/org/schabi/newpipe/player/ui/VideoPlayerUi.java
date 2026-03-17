@@ -18,6 +18,8 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.retrieveSeekDuration
 
 import android.content.Intent;
 import android.content.res.Resources;
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
@@ -86,6 +88,8 @@ import org.schabi.newpipe.util.external_communication.KoreUtils;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.views.player.PlayerFastSeekOverlay;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -246,6 +250,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                         .setPackage(App.PACKAGE_NAME))
         ));
         binding.switchMute.setOnClickListener(makeOnClickListener(player::toggleMute));
+        binding.sleepTimerButton.setOnClickListener(makeOnClickListener(this::onSleepTimerClicked));
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.itemsListPanel, (view, windowInsets) -> {
             final Insets cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout());
@@ -1627,6 +1632,40 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     public GestureDetector getGestureDetector() {
         return gestureDetector;
+    }
+
+    private void onSleepTimerClicked() {
+        final List<Integer> minutesList = new ArrayList<>(Arrays.asList(0, 15, 30, 45, 60));
+
+        if (DEBUG) {
+            minutesList.add(1, 1);
+        }
+
+        final List<String> optionsList = minutesList.stream()
+                .map(mins -> mins == 0
+                        ? context.getString(R.string.sleep_timer_off)
+                        : (DEBUG && mins == 1 ? "1 minute (DEBUG)" :
+                        Localization.localizeDuration(context, mins * 60)))
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        new AlertDialog.Builder(context)
+                .setTitle(R.string.sleep_timer)
+                .setItems(optionsList.toArray(new String[0]), (dialog, which) -> {
+                    if (which == 0) {
+                        player.getSleepTimerManager().cancel();
+                        Toast.makeText(context, R.string.sleep_timer_canceled,
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        final int mins = minutesList.get(which);
+                        player.getSleepTimerManager().start(mins);
+                        final String durationStr = Localization.localizeDuration(
+                                context, mins * 60);
+                        final String message = context.getString(
+                                R.string.sleep_timer_set, durationStr);
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
     //endregion
 }
